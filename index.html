@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-N6894XNM');</script>
+<!-- End Google Tag Manager -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-009VD2R82Y"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-009VD2R82Y');
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Top Air HVAC | Heating &amp; Cooling – Smithfield, NC</title>
@@ -233,6 +249,10 @@
   </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N6894XNM"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 
 <nav>
   <a href="#hero" class="nav-logo">
@@ -494,7 +514,7 @@
     const data = new FormData(form);
     try {
       const res = await fetch(form.action, { method: "POST", body: data, headers: { Accept: "application/json" } });
-      if (res.ok) { form.style.display = "none"; success.style.display = "block"; }
+      if (res.ok) { form.style.display = "none"; success.style.display = "block"; if (window.topairTrackLead) window.topairTrackLead("form"); }
       else { alert("Something went wrong. Please call us at 919-351-5082."); }
     } catch { alert("Something went wrong. Please call us at 919-351-5082."); }
   });
@@ -544,6 +564,36 @@
     // Update html lang attribute
     document.documentElement.lang = lang;
   }
+</script>
+<script>
+  // LEAD TRACKING (GA4 generate_lead for call clicks and successful estimate form sends)
+  (function () {
+    function topairTrackLead(method, phone, linkUrl) {
+      var params = { method: method, page_path: location.pathname, page_language: document.documentElement.lang || "en", transport_type: "beacon" };
+      var dl = { event: "generate_lead", lead_method: method, page_path: location.pathname, page_language: params.page_language };
+      if (phone) { params.phone_number = phone; dl.phone_number = phone; }
+      if (linkUrl) { params.link_url = linkUrl; dl.link_url = linkUrl; }
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(dl);
+      if (typeof gtag === "function") {
+        gtag("event", "generate_lead", params);
+        if (method === "call") {
+          var callParams = { phone_number: phone, link_url: linkUrl || "", page_path: location.pathname, page_language: params.page_language, transport_type: "beacon" };
+          gtag("event", "phone_call_click", callParams);
+        }
+      }
+    }
+    window.topairTrackLead = topairTrackLead;
+
+    // One delegated listener so every tel: link counts, including links recreated later
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+      if (!a) return;
+      var digits = (a.getAttribute("href") || "").replace(/\D/g, "");
+      if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
+      topairTrackLead("call", digits, a.getAttribute("href"));
+    }, true);
+  })();
 </script>
 </body>
 </html>

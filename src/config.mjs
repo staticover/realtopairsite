@@ -11,15 +11,16 @@ export const SITE = {
 };
 
 // Every page, with its English and Spanish URL path (clean folder URLs).
+// `old` is the previous URL that must 301 to the new one (written to _redirects by the build).
 export const PAGES = [
   { id: 'home', type: 'home', en: '/', es: '/es/' },
-  { id: 'ac-repair', type: 'service', en: '/ac-repair/', es: '/es/reparacion-de-aire-acondicionado/', formService: 'AC Repair' },
-  { id: 'ac-installation', type: 'service', en: '/ac-installation/', es: '/es/instalacion-de-aire-acondicionado/', formService: 'AC Installation' },
-  { id: 'heating-repair', type: 'service', en: '/heating-repair/', es: '/es/reparacion-de-calefaccion/', formService: 'Heating Repair' },
-  { id: 'hvac-maintenance', type: 'service', en: '/hvac-maintenance/', es: '/es/mantenimiento-de-aire-y-calefaccion/', formService: 'Maintenance / Tune Up' },
-  { id: 'clayton', type: 'city', en: '/clayton-nc/', es: '/es/clayton-nc/', city: 'Clayton' },
-  { id: 'smithfield', type: 'city', en: '/smithfield-nc/', es: '/es/smithfield-nc/', city: 'Smithfield' },
-  { id: 'garner', type: 'city', en: '/garner-nc/', es: '/es/garner-nc/', city: 'Garner' },
+  { id: 'ac-repair', type: 'service', en: '/ac-repair-smithfield-nc/', es: '/es/reparacion-de-aire-acondicionado-smithfield-nc/', old: { en: '/ac-repair/', es: '/es/reparacion-de-aire-acondicionado/' }, formService: 'AC Repair' },
+  { id: 'ac-installation', type: 'service', en: '/ac-installation-smithfield-nc/', es: '/es/instalacion-de-aire-acondicionado-smithfield-nc/', old: { en: '/ac-installation/', es: '/es/instalacion-de-aire-acondicionado/' }, formService: 'AC Installation' },
+  { id: 'heating-repair', type: 'service', en: '/heating-repair-smithfield-nc/', es: '/es/reparacion-de-calefaccion-smithfield-nc/', old: { en: '/heating-repair/', es: '/es/reparacion-de-calefaccion/' }, formService: 'Heating Repair' },
+  { id: 'hvac-maintenance', type: 'service', en: '/hvac-maintenance-smithfield-nc/', es: '/es/mantenimiento-de-aire-y-calefaccion-smithfield-nc/', old: { en: '/hvac-maintenance/', es: '/es/mantenimiento-de-aire-y-calefaccion/' }, formService: 'Maintenance / Tune Up' },
+  { id: 'clayton', type: 'city', en: '/hvac-service-clayton-nc/', es: '/es/servicio-de-aire-acondicionado-y-calefaccion-clayton-nc/', old: { en: '/clayton-nc/', es: '/es/clayton-nc/' }, city: 'Clayton' },
+  { id: 'smithfield', type: 'city', en: '/hvac-service-smithfield-nc/', es: '/es/servicio-de-aire-acondicionado-y-calefaccion-smithfield-nc/', old: { en: '/smithfield-nc/', es: '/es/smithfield-nc/' }, city: 'Smithfield' },
+  { id: 'garner', type: 'city', en: '/hvac-service-garner-nc/', es: '/es/servicio-de-aire-acondicionado-y-calefaccion-garner-nc/', old: { en: '/garner-nc/', es: '/es/garner-nc/' }, city: 'Garner' },
 ];
 
 export const SERVICE_IDS = ['ac-repair', 'ac-installation', 'heating-repair', 'hvac-maintenance'];

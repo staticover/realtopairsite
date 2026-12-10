@@ -151,7 +151,7 @@ function nav(def, lang) {
   return `<a class="skip-link" href="#main">${U.skip}</a>
 <nav aria-label="Main">
   <a href="${home}" class="nav-logo">
-    <img src="/assets/logo-small.webp" width="46" height="46" alt="Top Air HVAC logo" />
+    <img src="/assets/logo-small.webp" width="46" height="46" alt="${attr(L[lang].PAGES[def.id]?.logoAlt || 'Top Air HVAC logo')}" />
     <div class="nav-logo-text">Top Air<span>${U.brandSub}</span></div>
   </a>
   <ul class="nav-links">
@@ -572,6 +572,10 @@ write('404.html', notFound()); written.push('404.html');
 const alt = (def) => ['en', 'es'].map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${abs(def[l])}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${abs(def.en)}"/>`;
 const urls = PAGES.flatMap((def) => ['en', 'es'].map((l) => `  <url>\n    <loc>${abs(def[l])}</loc>\n${alt(def)}\n  </url>`)).join('\n');
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`);
+// _redirects (Netlify, publish root = repo root): 301 every old URL to its new URL
+const redirects = PAGES.flatMap((def) => ['en', 'es'].filter((l) => def.old && def.old[l]).flatMap((l) => [`${def.old[l].replace(/\/$/, '')}  ${def[l]}  301`, `${def.old[l]}  ${def[l]}  301`])).join('\n');
+write('_redirects', `# Old URLs to new keyword URLs. Written by tools/build.mjs, do not edit by hand.\n${redirects}\n`);
+written.push('_redirects');
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 written.push('sitemap.xml', 'robots.txt');
 console.log(`Wrote ${written.length} files:\n` + written.map((w) => '  ' + w).join('\n'));

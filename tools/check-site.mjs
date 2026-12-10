@@ -115,6 +115,59 @@ const robots = readFileSync(join(ROOT, 'robots.txt'), 'utf8');
 if (!robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) fail('robots.txt sitemap line wrong');
 for (const f of ['assets/site.css', 'assets/site.js', 'assets/logo.webp', 'assets/logo-small.webp', 'assets/favicon.png']) if (!existsSync(join(ROOT, f))) fail(`missing ${f}`);
 
+
+// redirects: every old URL in config is covered by a 301 to an existing new page, and no old URL is in the sitemap
+import { PAGES } from '../src/config.mjs';
+const rd = existsSync(join(ROOT, '_redirects')) ? readFileSync(join(ROOT, '_redirects'), 'utf8') : '';
+const rules = rd.split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/));
+let oldCount = 0;
+for (const def of PAGES) for (const l of ['en', 'es']) {
+  if (!def.old || !def.old[l]) continue;
+  oldCount++;
+  for (const from of [def.old[l], def.old[l].replace(/\/$/, '')]) {
+    const r = rules.find((x) => x[0] === from);
+    if (!r) fail(`_redirects: no rule for ${from}`);
+    else { if (r[1] !== def[l] || r[2] !== '301') fail(`_redirects: ${from} should 301 to ${def[l]}, got ${r[1]} ${r[2]}`); }
+  }
+  if (!pages[def[l]]) fail(`new URL ${def[l]} has no page`);
+  if (pages[def.old[l]]) fail(`old URL ${def.old[l]} still has a page`);
+  if (locs.includes(ORIGIN + def.old[l])) fail(`sitemap still lists old ${def.old[l]}`);
+}
+for (const [url, html] of Object.entries(pages)) for (const def of PAGES) for (const l of ['en', 'es']) {
+  if (def.old && def.old[l] && new RegExp(`(?:href|content)="(?:${ORIGIN})?${def.old[l]}[#"]`).test(html)) fail(`${url}: still links to old URL ${def.old[l]}`);
+}
+console.log(`${oldCount} old URLs checked against _redirects.`);
+
+// keyword placement: each service and city page has its keyword in the H1, the first paragraph after it, an H2, the slug and an img alt
+const KW = {
+  'ac-repair': { en: 'AC repair in Smithfield, NC', es: 'reparación de aire acondicionado en Smithfield, NC', slug: ['ac-repair-smithfield-nc', 'reparacion-de-aire-acondicionado-smithfield-nc'] },
+  'ac-installation': { en: 'AC installation in Smithfield, NC', es: 'instalación de aire acondicionado en Smithfield, NC', slug: ['ac-installation-smithfield-nc', 'instalacion-de-aire-acondicionado-smithfield-nc'] },
+  'heating-repair': { en: 'heating repair in Smithfield, NC', es: 'reparación de calefacción en Smithfield, NC', slug: ['heating-repair-smithfield-nc', 'reparacion-de-calefaccion-smithfield-nc'] },
+  'hvac-maintenance': { en: 'HVAC maintenance in Smithfield, NC', es: 'mantenimiento de aire y calefacción en Smithfield, NC', slug: ['hvac-maintenance-smithfield-nc', 'mantenimiento-de-aire-y-calefaccion-smithfield-nc'] },
+};
+for (const c of ['Clayton', 'Smithfield', 'Garner']) KW[c.toLowerCase()] = { en: `HVAC service in ${c}, NC`, es: `servicio de aire acondicionado y calefacción en ${c}, NC`, slug: [`hvac-service-${c.toLowerCase()}-nc`, `servicio-de-aire-acondicionado-y-calefaccion-${c.toLowerCase()}-nc`] };
+const strip = (s) => s.replace(/<[^>]*>/g, '');
+for (const def of PAGES) {
+  const k = KW[def.id]; if (!k) continue;
+  for (const [i, l] of ['en', 'es'].entries()) {
+    const html = pages[def[l]]; if (!html) continue;
+    const kw = k[l].toLowerCase();
+    const has = (t) => strip(t).toLowerCase().includes(kw);
+    const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] || '';
+    const para = /<\/h1>\s*<p class="lede">([\s\S]*?)<\/p>/.exec(html)?.[1] || '';
+    const h2s = [...html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1]);
+    const alts = [...html.matchAll(/<img[^>]*\salt="([^"]*)"/g)].map((m) => m[1]);
+    if (!has(h1)) fail(`${def[l]}: keyword "${k[l]}" not in H1`);
+    if (!has(para)) fail(`${def[l]}: keyword not in first paragraph`);
+    if (!h2s.some(has)) fail(`${def[l]}: keyword not in any H2`);
+    if (!alts.some(has)) fail(`${def[l]}: keyword not in any img alt`);
+    if (!def[l].includes(k.slug[i])) fail(`${def[l]}: slug does not contain ${k.slug[i]}`);
+    for (const [name, v] of [['H1', h1], ['paragraph', para]]) if ((strip(v).toLowerCase().split(kw).length - 1) > 1) fail(`${def[l]}: keyword repeated in ${name}`);
+    if (alts.filter(has).length !== 1) fail(`${def[l]}: keyword should be in exactly one alt, found ${alts.filter(has).length}`);
+  }
+}
+console.log('Keyword placement checked on service and city pages.');
+
 console.log(`${content} content pages, ${Object.keys(pages).length} HTML files, ${linkCount} internal links checked, ${locs.length} sitemap URLs.`);
 if (problems.length) { console.log(problems.map((p) => 'PROBLEM ' + p).join('\n')); process.exit(1); }
 console.log('All site checks passed.');

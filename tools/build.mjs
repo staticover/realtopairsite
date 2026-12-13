@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, PAGES, SERVICE_IDS, CITY_IDS, TOWNS, TOWN_PAGE } from '../src/config.mjs';
+import { SITE, PAGES, SERVICE_IDS, CITY_IDS, CITY_CARD_IDS, FOOTER_CHILD_IDS, TOWNS, TOWN_PAGE } from '../src/config.mjs';
 import * as EN from '../src/content-en.mjs';
 import * as ES from '../src/content-es.mjs';
 
@@ -85,10 +85,13 @@ function jsonLd(def, lang, name) {
   const u = L[lang];
   const graph = [businessNode()];
   if (def.type !== 'home') {
-    const crumbs = [{ '@type': 'ListItem', position: 1, name: u.PAGE_NAMES.home, item: abs(urlOf('home', lang)) }, { '@type': 'ListItem', position: 2, name, item: abs(def[lang]) }];
+    const trail = [{ name: u.PAGE_NAMES.home, url: urlOf('home', lang) }];
+    if (def.parent) trail.push({ name: u.PAGE_NAMES[def.parent], url: urlOf(def.parent, lang) });
+    trail.push({ name, url: def[lang] });
+    const crumbs = trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: abs(t.url) }));
     graph.push({ '@type': 'BreadcrumbList', itemListElement: crumbs });
   }
-  if (def.type === 'service') {
+  if (def.type === 'service' || def.type === 'parent') {
     graph.push({ '@type': 'Service', name, serviceType: name, url: abs(def[lang]), provider: { '@id': abs('/') + '#business' }, areaServed: ['Smithfield', 'Clayton', 'Garner'].map((c) => ({ '@type': 'City', name: `${c}, NC` })) });
   }
   if (def.type === 'city') {
@@ -276,6 +279,7 @@ function footer(def, lang) {
   <p>${F.copy}</p>
   <p style="margin-top:0.35rem;">${F.serving}</p>
   <div class="footer-links" aria-label="${attr(F.servicesHead)}">${SERVICE_IDS.map(link).join('')}</div>
+  <div class="footer-links" aria-label="${attr(F.childrenHead)}">${FOOTER_CHILD_IDS.map(link).join('')}</div>
   <div class="footer-links" aria-label="${attr(F.areasHead)}">${CITY_IDS.map(link).join('')}<a href="${def[lang === 'en' ? 'es' : 'en']}" hreflang="${lang === 'en' ? 'es' : 'en'}" lang="${lang === 'en' ? 'es' : 'en'}">${lang === 'en' ? 'Español' : 'English'}</a></div>
   <p style="margin-top:0.75rem;"><a href="tel:${SITE.phoneE164}">${SITE.phoneDisplay}</a></p>
   <p class="footer-built">${F.built}</p>
@@ -327,7 +331,8 @@ const cityTags = (lang, ids = CITY_IDS) => ids.map((id) => `<a class="area-tag" 
 
 function crumbs(def, lang, name) {
   const u = L[lang];
-  return `<div class="crumbs"><a href="${urlOf('home', lang)}">${u.UI.homeCrumb}</a><span aria-hidden="true">&rsaquo;</span>${name}</div>`;
+  const mid = def.parent ? `<a href="${urlOf(def.parent, lang)}">${u.PAGE_NAMES[def.parent]}</a><span aria-hidden="true">&rsaquo;</span>` : '';
+  return `<div class="crumbs"><a href="${urlOf('home', lang)}">${u.UI.homeCrumb}</a><span aria-hidden="true">&rsaquo;</span>${mid}${name}</div>`;
 }
 function pageHero(def, lang, p, name) {
   return `<section class="page-hero">
@@ -428,14 +433,21 @@ ${estimateForm(def, lang)}
 function serviceMain(def, lang) {
   const u = L[lang]; const U = u.UI; const p = u.PAGES[def.id]; const name = u.PAGE_NAMES[def.id];
   const rel = p.related.map((id) => `<li><a href="${urlOf(id, lang)}">${u.PAGE_NAMES[id]}</a></li>`).join('');
+  const middle = def.type === 'parent'
+    ? `<h2 class="h2" style="margin-top:2.25rem;">${p.childrenTitle}</h2>
+    <div class="rule"></div>
+    <div class="link-cards" style="margin-top:0;">
+      ${p.children.map((id) => `<a class="service-card" href="${urlOf(id, lang)}"><h3>${u.PAGE_NAMES[id]}</h3><p>${u.SERVICE_BLURB[id]}</p><span class="more">${U.learnMore} &rarr;</span></a>`).join('\n      ')}
+    </div>`
+    : `<h2 class="h2" style="margin-top:2.25rem;">${p.signsTitle}</h2>
+    <div class="rule"></div>
+    <ul class="check-list">${p.signs.map((s) => `<li>${s}</li>`).join('')}</ul>`;
   return `${pageHero(def, lang, p, name)}
 
 <section class="section section-light">
   <div class="section-inner prose">
     ${p.intro.map((t) => `<p>${rich(t, lang)}</p>`).join('\n    ')}
-    <h2 class="h2" style="margin-top:2.25rem;">${p.signsTitle}</h2>
-    <div class="rule"></div>
-    <ul class="check-list">${p.signs.map((s) => `<li>${s}</li>`).join('')}</ul>
+    ${middle}
     ${p.safety ? `<div class="note safety">${p.safety}</div>` : ''}
     <div class="note">${p.note}</div>
   </div>
@@ -469,7 +481,7 @@ ${estimateForm(def, lang)}`;
 
 function cityMain(def, lang) {
   const u = L[lang]; const U = u.UI; const p = u.PAGES[def.id]; const name = u.PAGE_NAMES[def.id];
-  const cards = SERVICE_IDS.map((id) => `<a class="service-card" href="${urlOf(id, lang)}"><h3>${u.SERVICE_CARD_TITLE[id]}</h3><p>${p.blocks[id]}</p><span class="more">${U.learnMore} &rarr;</span></a>`).join('\n      ');
+  const cards = CITY_CARD_IDS.map((id) => `<a class="service-card" href="${urlOf(id, lang)}"><h3>${u.SERVICE_CARD_TITLE[id]}</h3><p>${p.blocks[id]}</p><span class="more">${U.learnMore} &rarr;</span></a>`).join('\n      ');
   return `${pageHero(def, lang, p, name)}
 
 <section class="section section-light">
@@ -561,7 +573,7 @@ const written = [];
 for (const def of PAGES) {
   for (const lang of ['en', 'es']) {
     const page = L[lang].PAGES[def.id];
-    const main = def.type === 'home' ? homeMain(def, lang) : def.type === 'service' ? serviceMain(def, lang) : cityMain(def, lang);
+    const main = def.type === 'home' ? homeMain(def, lang) : (def.type === 'service' || def.type === 'parent') ? serviceMain(def, lang) : cityMain(def, lang);
     write(outFile(def[lang]), shell(def, lang, page, main));
     written.push(outFile(def[lang]));
   }
@@ -573,8 +585,8 @@ const alt = (def) => ['en', 'es'].map((l) => `    <xhtml:link rel="alternate" hr
 const urls = PAGES.flatMap((def) => ['en', 'es'].map((l) => `  <url>\n    <loc>${abs(def[l])}</loc>\n${alt(def)}\n  </url>`)).join('\n');
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`);
 // _redirects (Netlify, publish root = repo root): 301 every old URL to its new URL
-const redirects = PAGES.flatMap((def) => ['en', 'es'].filter((l) => def.old && def.old[l]).flatMap((l) => [`${def.old[l].replace(/\/$/, '')}  ${def[l]}  301`, `${def.old[l]}  ${def[l]}  301`])).join('\n');
-write('_redirects', `# Old URLs to new keyword URLs. Written by tools/build.mjs, do not edit by hand.\n${redirects}\n`);
+const redirects = PAGES.flatMap((def) => ['en', 'es'].filter((l) => def.old && def.old[l]).flatMap((l) => def.old[l].flatMap((o) => [`${o.replace(/\/$/, '')}  ${def[l]}  301`, `${o}  ${def[l]}  301`]))).join('\n');
+write('_redirects', `# Every old URL goes straight to its final URL (no chains). Written by tools/build.mjs, do not edit by hand.\n${redirects}\n`);
 written.push('_redirects');
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('/sitemap.xml')}\n`);
 written.push('sitemap.xml', 'robots.txt');
